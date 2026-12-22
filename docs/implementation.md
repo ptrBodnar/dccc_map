@@ -18,17 +18,19 @@ For a browser preview, open `index.html`. The map requires network access for Ma
 | Path | Responsibility |
 | --- | --- |
 | `index.html` | Semantic one-page layout, map controls and panel markup, external assets, script order. |
-| `scripts/app.js` | Application state, translations, main data parsing, search, filters, DOM markers, clustering, panel, fullscreen. |
+| `scripts/app.js` | Application state, event binding, language switching, search, filters, DOM markers, clustering, panel, fullscreen. |
 | `scripts/type-directory.js` | Loads and validates the type/color directory, then updates the shared type labels and color map. |
 | `scripts/overrides.js` | Hides the loading overlay after a short fallback delay. |
-| `styles/site.css` | Main visual system; currently minified. |
-| `styles/overrides.css` | Small readable CSS overrides, including filter swatches and fullscreen icon styling. |
+| `styles/site.css` | Base styles, component rules, and responsive layout. |
+| `scripts/translations.js` | UI dictionaries for Ukrainian and English. |
+| `scripts/locations.js` | Fetches and parses the main locations sheet. |
+| `scripts/sheet-response.js` | Decodes the Google Visualization wrapper for both sheet readers. |
 | `data/dnipro-boundary.geojson` | Boundary line rendered above the basemap. |
 | `AGENTS.md` | Short operating guide for future coding agents. |
 
 ## 3. Page and UI
 
-The site has a sticky header, Hero, About, embedded map, methodology, Partners placeholder, and footer. It is a single `index.html` rather than a component framework.
+The site follows the Desktop/А layout: project introduction, interactive map, location submission and correction prompts, and initiator/partner credits. The submission form is not active; corrections use email. It is a single `index.html` rather than a component framework.
 
 The `UA / EN` switch stores the selected UI language in `localStorage` under `dccc-map-language`. It translates the static interface and category labels only. Location records themselves are not bilingual yet because the current main sheet does not provide separate UA/EN fields.
 
@@ -38,7 +40,7 @@ The fullscreen button toggles the `is-fullscreen` class on `#map-shell`, preserv
 
 ### Main locations sheet
 
-`scripts/app.js` uses the public Google Visualization endpoint in `SHEET_URL`:
+`scripts/locations.js` uses the public Google Visualization endpoint in `SHEET_URL`:
 
 ```text
 https://docs.google.com/spreadsheets/d/1kOzR-QWaQoam2Rs6Ot_6rOHfEBG2q-TZlwGoB4IGJhI/gviz/tq?tqx=out:json
@@ -70,7 +72,7 @@ Coordinates are only checked for being numeric. The current dataset contains rec
 | English label | `Назва EN`, `label_en`, `name_en` |
 | Color | `Колір`, `color` |
 
-Only a valid six-character HEX color (for example, `#03A775`) is accepted. Missing or unreachable directory data falls back to the values in `TYPE_COLORS` / `LABELS` in `scripts/app.js`; unknown types use `#253d40`.
+Only a valid six-character HEX color (for example, `#03A775`) is accepted. Missing or unreachable directory data falls back to the values in `TYPE_COLORS` / `LABELS` in `scripts/type-directory.js`; unknown types use `#253d40`.
 
 The script must load before markers are created. `app.js` waits for `window.typeDirectoryReady` after receiving the main sheet data.
 
@@ -84,11 +86,11 @@ Places use `maplibregl.Marker` with button elements rather than a MapLibre GeoJS
 
 ### Current cluster algorithm
 
-- At zoom **14 and above**, every location is an individual 16 px colored dot.
+- At zoom **14 and above**, every location is an individual outlined star.
 - Below zoom 14, `clusteredData()` projects each point into screen space and groups points in a **56 px grid**.
 - A group with more than one location becomes a neutral graphite `#171a18` 36 px round marker with a light border and count.
 - Clusters may include different types. A cluster click centers on the group and adds two zoom levels, to a maximum of 14.
-- Individual point clicks open the information panel.
+- Hover or keyboard focus shows the title. Clicking or tapping a star opens a compact preview; its details button opens the information panel.
 - Markers are regenerated after filters change and when the integer zoom level changes. They are not recalculated for a pan at the same zoom; this is an accepted current simplification and should be improved if visual grouping during horizontal movement becomes important.
 
 At the time of writing, 85 records are loaded from the sheet. Nine currently use `0,0` coordinates, so only the remaining valid-city records are visible around Dnipro.
@@ -109,7 +111,7 @@ The following are known product/technical gaps, not accidental omissions:
 2. Location text is not bilingual; only the interface is.
 3. Categories support one `type` per location, not multiple independent category axes.
 4. There are no location deep links, `/uk/` and `/en/` routes, Open Graph tags, analytics, cache strategy, staging flow, or editor documentation yet.
-5. Partner logos/links, a hero visual, legal links, and a confirmed no-image placeholder are still content decisions.
+5. The open-call form URL, legal links, and a confirmed no-image placeholder remain open content decisions.
 6. Browser/device QA has not been completed for the supported browser matrix.
 7. The DOM marker clustering is suitable for the current small dataset. If the dataset becomes much larger, replace it with a tested native/source-based implementation or a dedicated clustering solution.
 

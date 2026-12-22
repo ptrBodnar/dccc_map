@@ -1,3 +1,24 @@
+const LABELS = {
+  cultural_center: ['Культурний центр', 'Cultural centre'],
+  theatre: ['Театр', 'Theatre'],
+  museum: ['Музей', 'Museum'],
+  cinema: ['Кінотеатр', 'Cinema'],
+  library: ['Бібліотека', 'Library'],
+  nightclub: ['Музичний простір', 'Music space'],
+  gallery: ['Галерея', 'Gallery'],
+  education_center: ['Освітній центр', 'Education centre']
+};
+const TYPE_COLORS = {
+  theatre: '#5e0f0f',
+  museum: '#490054',
+  cinema: '#f2bff8',
+  library: '#9b0100',
+  cultural_center: '#e0e855',
+  nightclub: '#fc4b4c',
+  gallery: '#03a775',
+  education_center: '#2c1b83'
+};
+
 const TYPE_DIRECTORY_URL = 'https://docs.google.com/spreadsheets/d/1kOzR-QWaQoam2Rs6Ot_6rOHfEBG2q-TZlwGoB4IGJhI/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('Довідник типів та кольорів');
 const DEFAULT_TYPE_COLOR = '#253d40';
 
@@ -6,7 +27,7 @@ function cellValue(row, index) {
 }
 
 function parseTypeDirectory(raw) {
-  const rows = JSON.parse(raw.substring(47).slice(0, -2)).table.rows;
+  const rows = readSheetRows(raw);
   const header = rows.shift()?.c.map((cell) => String(cell?.v || '').trim().toLowerCase()) || [];
   const column = (names) => header.findIndex((name) => names.includes(name));
   const typeColumn = column(['type_id', 'type']);
